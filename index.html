@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Undian Subsidi 1 Buku/Bulan</title>
+</head>
+<body>
+  <div id="app"></div>
+  <script id="core-logic">
+    (() => {
+      const SHEET_ID = '1jq2W1vVW4kfRHXf_EequUHqYUw2PGasJF9CgFZMpkws';
+      const DRAND_CHAIN = '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971';
+
+      const CONFIG = {
+        SHEET_ID,
+        SHEET_CSV_URL: `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`,
+        SHEET_VIEW_URL: `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`,
+        DRAND_CHAIN,
+        DRAND_GENESIS: 1692803367,
+        DRAND_PERIOD: 3,
+        DRAND_PRIMARY_BASE: `https://api.drand.sh/${DRAND_CHAIN}/public`,
+        DRAND_FALLBACK_BASE: `https://drand.cloudflare.com/${DRAND_CHAIN}/public`,
+        WIB_OFFSET_MS: 25200000,
+      };
+
+      function parseCsv(text) {
+        if (typeof text !== 'string') {
+          throw new TypeError('Input CSV harus berupa string.');
+        }
+        const input = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < input.length; i++) {
+          const ch = input[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (input[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r') {
+            if (input[i + 1] === '\n') i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else if (ch === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      function toValidatedUtcMs(year, month, day, hour, minute, second, rawStr) {
+        if (
+          month < 1 || month > 12 ||
+          day < 1 || day > 31 ||
+          hour < 0 || hour > 23 ||
+          minute < 0 || minute > 59 ||
+          second < 0 || second > 59
+        ) {
+          throw new Error(`Komponen tanggal/waktu tidak valid: ${rawStr}`);
+        }
+        const ms = Date.UTC(year, month - 1, day, hour, minute, second);
+        const check = new Date(ms);
+        if (
+          check.getUTCFullYear() !== year ||
+          check.getUTCMonth() !== month - 1 ||
+          check.getUTCDate() !== day
+        ) {
+          throw new Error(`Tanggal kalender tidak valid: ${rawStr}`);
+        }
+        return ms;
+      }
+
+      function parseTallyUtcMs(str) {
+        const raw = String(str ?? '').trim();
+        const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{1,2}):(\d{1,2})$/);
+        if (!m) throw new Error(`Format waktu UTC tidak valid: ${str}`);
+        return toValidatedUtcMs(
+          Number(m[1]),
+          Number(m[2]),
+          Number(m[3]),
+          Number(m[4]),
+          Number(m[5]),
+          Number(m[6]),
+          raw
+        );
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function getWibParts(utcMs) {
+        if (!Number.isFinite(utcMs)) {
+          throw new Error(`Timestamp tidak valid: ${utcMs}`);
+        }
+        const d = new Date(utcMs + CONFIG.WIB_OFFSET_MS);
+        return {
+          y: d.getUTCFullYear(),
+          m: d.getUTCMonth() + 1,
+          d: d.getUTCDate(),
+          hh: d.getUTCHours(),
+          mm: d.getUTCMinutes(),
+          ss: d.getUTCSeconds(),
+        };
+      }
+
+      function getWibMonthKey(utcMs) {
+        const p = getWibParts(utcMs);
+        return `${p.y}-${pad2(p.m)}`;
+      }
+
+      function formatWibDateTime(utcMs) {
+        const p = getWibParts(utcMs);
+        return `${p.y}-${pad2(p.m)}-${pad2(p.d)} ${pad2(p.hh)}:${pad2(p.mm)}:${pad2(p.ss)} WIB`;
+      }
+
+      function parseWibDateTimeInput(str) {
+        const raw = String(str ?? '').trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+        if (!m) throw new Error(`Format datetime WIB tidak valid: ${str}`);
+        const wibAsUtc = toValidatedUtcMs(
+          Number(m[1]),
+          Number(m[2]),
+          Number(m[3]),
+          Number(m[4]),
+          Number(m[5]),
+          Number(m[6] || 0),
+          raw
+        );
+        return wibAsUtc - CONFIG.WIB_OFFSET_MS;
+      }
+
+      function normalizeName(name) {
+        return String(name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function computeDrandRound(drawUnixSec) {
+        if (!Number.isFinite(drawUnixSec)) {
+          throw new Error(`Unix second tidak valid: ${drawUnixSec}`);
+        }
+        return Math.ceil((drawUnixSec - CONFIG.DRAND_GENESIS) / CONFIG.DRAND_PERIOD) + 1;
+      }
+
+      function roundToUnixSec(round) {
+        if (!Number.isInteger(round) || round < 1) {
+          throw new Error(`Nomor ronde drand tidak valid: ${round}`);
+        }
+        return CONFIG.DRAND_GENESIS + (round - 1) * CONFIG.DRAND_PERIOD;
+      }
+
+      function prepareParticipants(csvText, monthKey, drawMs, cutoffMinutes = 5) {
+        if (!/^\d{4}-\d{2}$/.test(String(monthKey ?? ''))) {
+          throw new Error(`Format monthKey tidak valid: ${monthKey}`);
+        }
+        if (!Number.isFinite(drawMs)) {
+          throw new Error(`Waktu drawMs tidak valid: ${drawMs}`);
+        }
+        if (!Number.isFinite(cutoffMinutes) || cutoffMinutes < 0) {
+          throw new Error(`Nilai cutoffMinutes tidak valid: ${cutoffMinutes}`);
+        }
+
+        const rows = parseCsv(csvText);
+        if (rows.length <= 1) {
+          return { eligible: [], duplicateEntries: [], lateEntries: [], totalInMonth: 0 };
+        }
+
+        const header = rows[0].map((h) => h.trim());
+        const idxId = header.indexOf('Submission ID');
+        const idxTime = header.indexOf('Submitted at');
+        const idxName = header.indexOf('Nama');
+        const idxBook = header.indexOf('Judul Buku');
+        const idxReason = header.indexOf('1 Kalimat Alasan Pengen Baca');
+
+        if (idxId < 0 || idxTime < 0 || idxName < 0) {
+          throw new Error('Header CSV tidak sesuai format Tally (Submission ID, Submitted at, Nama).');
+        }
+
+        const cutoffMs = drawMs - cutoffMinutes * 60000;
+        const inMonth = [];
+        const lateEntries = [];
+
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          const submissionId = (r[idxId] || '').trim();
+          const name = (r[idxName] || '').trim();
+          if (!submissionId || !name) continue;
+
+          const submittedAtMs = parseTallyUtcMs(r[idxTime]);
+          if (getWibMonthKey(submittedAtMs) !== monthKey) continue;
+
+          const entry = {
+            submissionId,
+            submittedAtMs,
+            submittedAtWib: formatWibDateTime(submittedAtMs),
+            name,
+            normalizedName: normalizeName(name),
+            book: idxBook >= 0 ? (r[idxBook] || '').trim() : '',
+            reason: idxReason >= 0 ? (r[idxReason] || '').trim() : '',
+          };
+
+          if (submittedAtMs > cutoffMs) {
+            lateEntries.push({ ...entry, excludedReason: 'Lewat batas waktu submit' });
+          } else {
+            inMonth.push(entry);
+          }
+        }
+
+        const byEarliest = (a, b) =>
+          a.submittedAtMs !== b.submittedAtMs
+            ? a.submittedAtMs - b.submittedAtMs
+            : a.submissionId.localeCompare(b.submissionId);
+
+        inMonth.sort(byEarliest);
+        lateEntries.sort(byEarliest);
+
+        const seen = new Set();
+        const eligible = [];
+        const duplicateEntries = [];
+
+        for (const entry of inMonth) {
+          if (seen.has(entry.normalizedName)) {
+            duplicateEntries.push({ ...entry, excludedReason: 'Duplikat nama' });
+          } else {
+            seen.add(entry.normalizedName);
+            eligible.push(entry);
+          }
+        }
+
+        return {
+          eligible,
+          duplicateEntries,
+          lateEntries,
+          totalInMonth: inMonth.length + lateEntries.length,
+        };
+      }
+
+      async function sha256Hex(text) {
+        const bytes = new TextEncoder().encode(String(text));
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      async function computeWinner(eligible, drandRandomness) {
+        if (typeof drandRandomness !== 'string' || !/^[0-9a-f]{64}$/i.test(drandRandomness.trim())) {
+          throw new Error('Randomness drand tidak valid (harus 64 karakter hex).');
+        }
+        if (!eligible || eligible.length === 0) return null;
+
+        const normalizedRandomness = drandRandomness.trim().toLowerCase();
+        const canonicalList = eligible.map((e) => e.submissionId).join('\n');
+        const listHash = await sha256Hex(canonicalList);
+        const finalHash = await sha256Hex(`${normalizedRandomness}|${listHash}`);
+        const prefixHex = finalHash.slice(0, 16);
+        const bigIntVal = BigInt('0x' + prefixHex);
+        const winnerIndex = Number(bigIntVal % BigInt(eligible.length));
+
+        return {
+          winner: eligible[winnerIndex],
+          winnerIndex,
+          listHash,
+          finalHash,
+          prefixHex,
+          bigIntValue: bigIntVal.toString(),
+        };
+      }
+
+      globalThis.GachaCore = {
+        CONFIG,
+        parseCsv,
+        parseTallyUtcMs,
+        getWibMonthKey,
+        formatWibDateTime,
+        parseWibDateTimeInput,
+        normalizeName,
+        computeDrandRound,
+        roundToUnixSec,
+        prepareParticipants,
+        sha256Hex,
+        computeWinner,
+      };
+    })();
+  </script>
+</body>
+</html>
