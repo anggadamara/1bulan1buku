@@ -4,9 +4,792 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Undian Subsidi 1 Buku/Bulan</title>
+  <style>
+    :root {
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --surface-muted: #f3efe6;
+      --ink: #18181b;
+      --ink-muted: #52525b;
+      --accent: #166534;
+      --accent-hover: #14532d;
+      --accent-soft: #ecfdf3;
+      --border: #d6d3cd;
+      --border-control: #78716c;
+      --warn-bg: #fefce8;
+      --warn-text: #854d0e;
+      --warn-border: #a16207;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --err-border: #b91c1c;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    .site-header {
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .site-title {
+      margin: 0 0 4px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .site-subtitle {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.9375rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .section-heading {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      line-height: 1.3;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sub-heading {
+      margin: 20px 0 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sub-heading:first-of-type {
+      margin-top: 0;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-control);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9375rem;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      resize: vertical;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border-control);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      background: var(--surface-muted);
+      border-color: var(--border);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 0.9375rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .banner-ready {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .banner-waiting {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .banner-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .banner-text {
+      flex: 1 1 200px;
+      min-width: 0;
+    }
+
+    .countdown-clock {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .disclosure {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+
+    .disclosure summary {
+      min-height: 44px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      list-style: none;
+    }
+
+    .disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .disclosure summary::after {
+      content: '+';
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .disclosure[open] summary::after {
+      content: '−';
+    }
+
+    .disclosure-body {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 0 0 6px 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      background: var(--surface-muted);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .reel-window {
+      position: relative;
+      height: 192px;
+      overflow: hidden;
+      border: 1px solid var(--border-control);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    .reel-window::before,
+    .reel-window::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 52px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .reel-window::before {
+      top: 0;
+      background: linear-gradient(to bottom, var(--bg), rgba(250, 248, 244, 0));
+    }
+
+    .reel-window::after {
+      bottom: 0;
+      background: linear-gradient(to top, var(--bg), rgba(250, 248, 244, 0));
+    }
+
+    .reel-pointer {
+      position: absolute;
+      top: 64px;
+      left: 0;
+      right: 0;
+      height: 64px;
+      border-top: 2px solid var(--accent);
+      border-bottom: 2px solid var(--accent);
+      background: rgba(22, 101, 52, 0.06);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .reel-pointer::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      background: var(--accent);
+    }
+
+    .reel-track {
+      position: relative;
+      z-index: 1;
+      will-change: transform;
+    }
+
+    .reel-item {
+      height: 64px;
+      padding: 8px 16px 8px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .reel-item-name {
+      font-weight: 700;
+      font-size: 1rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reel-item-book {
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reel-item-winner {
+      background: var(--accent-soft);
+    }
+
+    .reel-empty {
+      height: 192px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.9375rem;
+    }
+
+    .spin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .spin-hint {
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .winner-card {
+      padding: 16px;
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      background: var(--accent-soft);
+    }
+
+    .winner-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .winner-name {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .winner-meta {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .winner-meta dt {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .winner-meta dd {
+      margin: 2px 0 0;
+      font-size: 0.9375rem;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      min-width: 540px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-muted);
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-state {
+      margin: 0;
+      padding: 14px;
+      color: var(--ink-muted);
+      font-size: 0.9375rem;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+    }
+
+    .proof-list {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      display: grid;
+      gap: 12px;
+    }
+
+    .proof-row {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .proof-row dt {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .proof-row dd {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--ink);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .proof-formula {
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 28px 24px 64px;
+      }
+
+      .card {
+        padding: 22px;
+      }
+
+      .controls-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .winner-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
+  <div class="container">
+    <header class="site-header">
+      <h1 class="site-title">Subsidi 1 Buku/Bulan</h1>
+      <p class="site-subtitle">1 buku/bulan maks. Rp 200rb • Undian deterministik &amp; bisa diverifikasi</p>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="heading-kontrol">
+        <h2 id="heading-kontrol" class="section-heading">Kontrol Periode</h2>
+
+        <form id="periodForm" novalidate>
+          <div class="controls-grid">
+            <div class="field">
+              <label for="inputMonth">Bulan</label>
+              <input id="inputMonth" name="month" type="month" required />
+            </div>
+            <div class="field">
+              <label for="inputDraw">Waktu Undian (WIB)</label>
+              <input id="inputDraw" name="draw" type="datetime-local" required />
+            </div>
+            <div class="field">
+              <label for="inputCutoff">Batas Waktu Sebelum Undian (menit)</label>
+              <input id="inputCutoff" name="cutoff" type="number" min="0" max="1440" step="1" value="5" required />
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="submit" id="btnLoad" class="btn btn-primary">Muat Data</button>
+            <button type="button" id="btnCopyLink" class="btn">Salin Link Verifikasi</button>
+            <span id="copyStatus" class="sr-only" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <div id="statusBanner" class="banner" role="status" aria-live="polite">
+          <div id="statusText" class="banner-text">Memuat data peserta...</div>
+          <div id="countdownClock" class="countdown-clock hidden"></div>
+        </div>
+
+        <div id="errorBanner" class="banner banner-error hidden" role="alert" aria-live="assertive">
+          <div id="errorText" class="banner-text"></div>
+          <button type="button" id="btnRetry" class="btn">Coba Lagi</button>
+        </div>
+
+        <details id="manualCsvDetails" class="disclosure">
+          <summary>Paste CSV Manual</summary>
+          <div class="disclosure-body">
+            <div class="field">
+              <label for="manualCsvInput">Tempel isi CSV hasil ekspor Google Sheets / Tally di sini</label>
+              <textarea id="manualCsvInput" placeholder='"Submission ID","Respondent ID","Submitted at","Nama","Judul Buku","1 Kalimat Alasan Pengen Baca"'></textarea>
+            </div>
+            <div class="actions-row" style="margin-top: 10px;">
+              <button type="button" id="btnUseManualCsv" class="btn">Gunakan CSV Ini</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="heading-panggung">
+        <h2 id="heading-panggung" class="section-heading">Panggung Undian</h2>
+
+        <div class="stage-wrap">
+          <div id="reelWindow" class="reel-window" aria-label="Panggung putaran peserta">
+            <div class="reel-pointer" aria-hidden="true"></div>
+            <div id="reelTrack" class="reel-track">
+              <div class="reel-empty">Menunggu data peserta...</div>
+            </div>
+          </div>
+
+          <div class="spin-actions">
+            <button type="button" id="btnSpin" class="btn btn-primary" disabled>Putar Undian</button>
+            <p id="spinHint" class="spin-hint"></p>
+          </div>
+
+          <div id="winnerCard" class="winner-card hidden" aria-live="polite" aria-atomic="true">
+            <span class="winner-label">Pemenang Terpilih</span>
+            <h3 id="winnerName" class="winner-name"></h3>
+            <dl class="winner-meta">
+              <div>
+                <dt>Nomor Urut</dt>
+                <dd id="winnerOrder"></dd>
+              </div>
+              <div>
+                <dt>Submission ID</dt>
+                <dd id="winnerSubmissionId" class="mono"></dd>
+              </div>
+              <div>
+                <dt>Judul Buku</dt>
+                <dd id="winnerBook"></dd>
+              </div>
+              <div>
+                <dt>1 Kalimat Alasan Pengen Baca</dt>
+                <dd id="winnerReason"></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="heading-audit">
+        <h2 id="heading-audit" class="section-heading">Audit &amp; Bukti Kriptografi</h2>
+
+        <h3 class="sub-heading">
+          <span>Daftar Peserta Sah</span>
+          <span id="eligibleCountBadge" class="badge badge-accent">0</span>
+        </h3>
+        <div id="eligibleEmpty" class="empty-state">Belum ada peserta sah pada periode ini.</div>
+        <div id="eligibleTableWrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">No</th>
+                <th scope="col">Submission ID</th>
+                <th scope="col">Waktu Submit WIB</th>
+                <th scope="col">Nama</th>
+                <th scope="col">Judul Buku</th>
+              </tr>
+            </thead>
+            <tbody id="eligibleTableBody"></tbody>
+          </table>
+        </div>
+
+        <details id="excludedDetails" class="disclosure">
+          <summary>
+            <span>Log Pengecualian</span>
+            <span id="excludedCountBadge" class="badge">0</span>
+          </summary>
+          <div class="disclosure-body">
+            <div id="excludedEmpty" class="empty-state">Tidak ada entri yang dikecualikan.</div>
+            <div id="excludedTableWrap" class="table-wrap hidden">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Nama</th>
+                    <th scope="col">Waktu Submit WIB</th>
+                    <th scope="col">Submission ID</th>
+                    <th scope="col">Alasan</th>
+                  </tr>
+                </thead>
+                <tbody id="excludedTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <h3 class="sub-heading">Panel Bukti Kriptografi</h3>
+        <dl class="proof-list">
+          <div class="proof-row">
+            <dt>Sumber Data (Google Sheet)</dt>
+            <dd>
+              <a id="proofSheetLink" href="#" target="_blank" rel="noopener noreferrer">Buka Google Sheet Sumber</a>
+            </dd>
+          </div>
+          <div class="proof-row">
+            <dt>drand Quicknet Round</dt>
+            <dd>
+              <span id="proofRoundNumber" class="mono">-</span>
+              <span> • </span>
+              <a id="proofDrandLink" href="#" target="_blank" rel="noopener noreferrer">Buka Endpoint drand</a>
+            </dd>
+          </div>
+          <div class="proof-row">
+            <dt>drandRandomness (Seed Publik)</dt>
+            <dd id="proofRandomness" class="mono">-</dd>
+          </div>
+          <div class="proof-row">
+            <dt>listHash (SHA-256 daftar Submission ID)</dt>
+            <dd id="proofListHash" class="mono">-</dd>
+          </div>
+          <div class="proof-row">
+            <dt>finalHash (SHA-256(seed|listHash))</dt>
+            <dd id="proofFinalHash" class="mono">-</dd>
+          </div>
+          <div class="proof-row">
+            <dt>Rumus Penentuan Pemenang</dt>
+            <dd id="proofFormula" class="proof-formula">-</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+  </div>
   <script id="core-logic">
     (() => {
       const SHEET_ID = '1jq2W1vVW4kfRHXf_EequUHqYUw2PGasJF9CgFZMpkws';
@@ -306,6 +1089,684 @@
         sha256Hex,
         computeWinner,
       };
+    })();
+  </script>
+  <script id="ui-app">
+    (() => {
+      const core = window.GachaCore;
+      if (!core) return;
+
+      const ITEM_HEIGHT = 64;
+      const REEL_TOTAL_ITEMS = 36;
+      const REEL_LANDING_INDEX = 34;
+
+      const el = {
+        form: document.getElementById('periodForm'),
+        inputMonth: document.getElementById('inputMonth'),
+        inputDraw: document.getElementById('inputDraw'),
+        inputCutoff: document.getElementById('inputCutoff'),
+        btnLoad: document.getElementById('btnLoad'),
+        btnCopyLink: document.getElementById('btnCopyLink'),
+        copyStatus: document.getElementById('copyStatus'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusText: document.getElementById('statusText'),
+        countdownClock: document.getElementById('countdownClock'),
+        errorBanner: document.getElementById('errorBanner'),
+        errorText: document.getElementById('errorText'),
+        btnRetry: document.getElementById('btnRetry'),
+        manualCsvInput: document.getElementById('manualCsvInput'),
+        btnUseManualCsv: document.getElementById('btnUseManualCsv'),
+        reelWindow: document.getElementById('reelWindow'),
+        reelTrack: document.getElementById('reelTrack'),
+        btnSpin: document.getElementById('btnSpin'),
+        spinHint: document.getElementById('spinHint'),
+        winnerCard: document.getElementById('winnerCard'),
+        winnerName: document.getElementById('winnerName'),
+        winnerOrder: document.getElementById('winnerOrder'),
+        winnerSubmissionId: document.getElementById('winnerSubmissionId'),
+        winnerBook: document.getElementById('winnerBook'),
+        winnerReason: document.getElementById('winnerReason'),
+        eligibleCountBadge: document.getElementById('eligibleCountBadge'),
+        eligibleEmpty: document.getElementById('eligibleEmpty'),
+        eligibleTableWrap: document.getElementById('eligibleTableWrap'),
+        eligibleTableBody: document.getElementById('eligibleTableBody'),
+        excludedCountBadge: document.getElementById('excludedCountBadge'),
+        excludedEmpty: document.getElementById('excludedEmpty'),
+        excludedTableWrap: document.getElementById('excludedTableWrap'),
+        excludedTableBody: document.getElementById('excludedTableBody'),
+        proofSheetLink: document.getElementById('proofSheetLink'),
+        proofRoundNumber: document.getElementById('proofRoundNumber'),
+        proofDrandLink: document.getElementById('proofDrandLink'),
+        proofRandomness: document.getElementById('proofRandomness'),
+        proofListHash: document.getElementById('proofListHash'),
+        proofFinalHash: document.getElementById('proofFinalHash'),
+        proofFormula: document.getElementById('proofFormula'),
+      };
+
+      const state = {
+        monthKey: '',
+        drawStr: '',
+        drawMs: 0,
+        cutoffMinutes: 5,
+        drandRound: 0,
+        roundUnixSec: 0,
+        csvText: '',
+        csvSource: 'sheet',
+        prepared: { eligible: [], duplicateEntries: [], lateEntries: [], totalInMonth: 0 },
+        drandRandomness: null,
+        activeDrandBase: core.CONFIG.DRAND_PRIMARY_BASE,
+        result: null,
+        hasSpun: false,
+        isSpinning: false,
+        countdownTimerId: null,
+        spinFallbackTimerId: null,
+        loadSeq: 0,
+      };
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function defaultDrawForMonth(monthKey) {
+        const [yStr, mStr] = monthKey.split('-');
+        const y = Number(yStr);
+        const m = Number(mStr);
+        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        return `${yStr}-${mStr}-${pad2(lastDay)}T20:00`;
+      }
+
+      function formatCountdown(msRemaining) {
+        const totalSec = Math.max(0, Math.ceil(msRemaining / 1000));
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        if (days > 0) {
+          return `${days}h ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+        }
+        return `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+      }
+
+      function initControlsFromQuery() {
+        const params = new URLSearchParams(window.location.search);
+        const rawMonth = (params.get('month') || '').trim();
+        const rawDraw = (params.get('draw') || '').trim();
+        const rawCutoff = params.get('cutoff');
+
+        const monthKey = /^\d{4}-(0[1-9]|1[0-2])$/.test(rawMonth)
+          ? rawMonth
+          : core.getWibMonthKey(Date.now());
+
+        let drawStr = defaultDrawForMonth(monthKey);
+        if (rawDraw) {
+          try {
+            core.parseWibDateTimeInput(rawDraw);
+            drawStr = rawDraw.slice(0, 16);
+          } catch (_) {
+            drawStr = defaultDrawForMonth(monthKey);
+          }
+        }
+
+        let cutoff = 5;
+        if (rawCutoff !== null && rawCutoff.trim() !== '') {
+          const parsedCutoff = Number(rawCutoff);
+          if (Number.isInteger(parsedCutoff) && parsedCutoff >= 0 && parsedCutoff <= 1440) {
+            cutoff = parsedCutoff;
+          }
+        }
+
+        el.inputMonth.value = monthKey;
+        el.inputDraw.value = drawStr;
+        el.inputCutoff.value = String(cutoff);
+      }
+
+      function readControls() {
+        const monthKey = el.inputMonth.value.trim();
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+          throw new Error('Format bulan tidak valid (gunakan YYYY-MM).');
+        }
+
+        const drawStr = el.inputDraw.value.trim();
+        const drawMs = core.parseWibDateTimeInput(drawStr);
+
+        const cutoffRaw = el.inputCutoff.value.trim();
+        const cutoffMinutes = Number(cutoffRaw);
+        if (!Number.isInteger(cutoffMinutes) || cutoffMinutes < 0 || cutoffMinutes > 1440) {
+          throw new Error('Batas waktu cutoff harus bilangan bulat antara 0 sampai 1440 menit.');
+        }
+
+        const drawUnixSec = Math.floor(drawMs / 1000);
+        const drandRound = core.computeDrandRound(drawUnixSec);
+        const roundUnixSec = core.roundToUnixSec(drandRound);
+
+        return { monthKey, drawStr, drawMs, cutoffMinutes, drandRound, roundUnixSec };
+      }
+
+      function clearTimers() {
+        if (state.countdownTimerId !== null) {
+          clearInterval(state.countdownTimerId);
+          state.countdownTimerId = null;
+        }
+        if (state.spinFallbackTimerId !== null) {
+          clearTimeout(state.spinFallbackTimerId);
+          state.spinFallbackTimerId = null;
+        }
+      }
+
+      function setStatus(variant, message, clockText = '') {
+        el.statusBanner.className = 'banner';
+        if (variant === 'ready') el.statusBanner.classList.add('banner-ready');
+        if (variant === 'waiting') el.statusBanner.classList.add('banner-waiting');
+        el.statusText.textContent = message;
+        if (clockText) {
+          el.countdownClock.textContent = clockText;
+          el.countdownClock.classList.remove('hidden');
+        } else {
+          el.countdownClock.textContent = '';
+          el.countdownClock.classList.add('hidden');
+        }
+      }
+
+      function showError(message) {
+        el.errorText.textContent = message;
+        el.errorBanner.classList.remove('hidden');
+      }
+
+      function hideError() {
+        el.errorText.textContent = '';
+        el.errorBanner.classList.add('hidden');
+      }
+
+      function createCell(text, className = '') {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (className) td.className = className;
+        return td;
+      }
+
+      function renderParticipantsTables() {
+        const { eligible, duplicateEntries, lateEntries } = state.prepared;
+
+        el.eligibleCountBadge.textContent = String(eligible.length);
+        el.eligibleTableBody.replaceChildren();
+
+        if (eligible.length === 0) {
+          el.eligibleEmpty.classList.remove('hidden');
+          el.eligibleTableWrap.classList.add('hidden');
+        } else {
+          el.eligibleEmpty.classList.add('hidden');
+          el.eligibleTableWrap.classList.remove('hidden');
+
+          const frag = document.createDocumentFragment();
+          eligible.forEach((entry, idx) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(createCell(String(idx + 1)));
+            tr.appendChild(createCell(entry.submissionId, 'mono'));
+            tr.appendChild(createCell(entry.submittedAtWib));
+            tr.appendChild(createCell(entry.name));
+            tr.appendChild(createCell(entry.book || '-'));
+            frag.appendChild(tr);
+          });
+          el.eligibleTableBody.appendChild(frag);
+        }
+
+        const excluded = [...duplicateEntries, ...lateEntries].sort((a, b) =>
+          a.submittedAtMs !== b.submittedAtMs
+            ? a.submittedAtMs - b.submittedAtMs
+            : a.submissionId.localeCompare(b.submissionId)
+        );
+
+        el.excludedCountBadge.textContent = String(excluded.length);
+        el.excludedTableBody.replaceChildren();
+
+        if (excluded.length === 0) {
+          el.excludedEmpty.classList.remove('hidden');
+          el.excludedTableWrap.classList.add('hidden');
+        } else {
+          el.excludedEmpty.classList.add('hidden');
+          el.excludedTableWrap.classList.remove('hidden');
+
+          const frag = document.createDocumentFragment();
+          excluded.forEach((entry) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(createCell(entry.name));
+            tr.appendChild(createCell(entry.submittedAtWib));
+            tr.appendChild(createCell(entry.submissionId, 'mono'));
+            tr.appendChild(createCell(entry.excludedReason));
+            frag.appendChild(tr);
+          });
+          el.excludedTableBody.appendChild(frag);
+        }
+      }
+
+      async function renderProofPanel() {
+        el.proofSheetLink.href = core.CONFIG.SHEET_VIEW_URL;
+        el.proofRoundNumber.textContent = state.drandRound ? String(state.drandRound) : '-';
+
+        const drandUrl = state.drandRound
+          ? `${state.activeDrandBase}/${state.drandRound}`
+          : core.CONFIG.DRAND_PRIMARY_BASE;
+        el.proofDrandLink.href = drandUrl;
+        el.proofDrandLink.textContent = drandUrl;
+
+        const eligible = state.prepared.eligible;
+
+        if (state.result) {
+          el.proofRandomness.textContent = state.drandRandomness || '-';
+          el.proofListHash.textContent = state.result.listHash;
+          el.proofFinalHash.textContent = state.result.finalHash;
+          el.proofFormula.textContent = `BigInt(0x${state.result.prefixHex}) % ${eligible.length} = ${state.result.winnerIndex} -> ${state.result.winner.name}`;
+          return;
+        }
+
+        el.proofRandomness.textContent = state.drandRandomness || 'Menunggu waktu undian';
+
+        if (eligible.length > 0) {
+          const canonicalList = eligible.map((e) => e.submissionId).join('\n');
+          const listHash = await core.sha256Hex(canonicalList);
+          el.proofListHash.textContent = listHash;
+        } else {
+          el.proofListHash.textContent = '-';
+        }
+
+        el.proofFinalHash.textContent = '-';
+        el.proofFormula.textContent = eligible.length === 0
+          ? 'Belum ada peserta sah.'
+          : 'Menunggu seed drand tersedia.';
+      }
+
+      function createReelItemNode(entry, isWinnerSlot = false) {
+        const div = document.createElement('div');
+        div.className = isWinnerSlot ? 'reel-item reel-item-winner' : 'reel-item';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'reel-item-name';
+        nameEl.textContent = entry.name;
+
+        const bookEl = document.createElement('div');
+        bookEl.className = 'reel-item-book';
+        bookEl.textContent = entry.book || 'Tanpa judul buku';
+
+        div.appendChild(nameEl);
+        div.appendChild(bookEl);
+        return div;
+      }
+
+      function resetStagePreview() {
+        state.hasSpun = false;
+        state.isSpinning = false;
+        el.winnerCard.classList.add('hidden');
+        el.reelTrack.style.transition = 'none';
+        el.reelTrack.style.transform = 'translateY(0px)';
+        el.reelTrack.replaceChildren();
+
+        const eligible = state.prepared.eligible;
+        if (eligible.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'reel-empty';
+          empty.textContent = 'Belum ada peserta sah pada periode ini.';
+          el.reelTrack.appendChild(empty);
+        } else {
+          const frag = document.createDocumentFragment();
+          const previewCount = Math.max(3, Math.min(eligible.length, 5));
+          for (let i = 0; i < previewCount; i++) {
+            frag.appendChild(createReelItemNode(eligible[i % eligible.length]));
+          }
+          el.reelTrack.appendChild(frag);
+        }
+
+        updateSpinButtonState();
+      }
+
+      function updateSpinButtonState() {
+        const eligibleCount = state.prepared.eligible.length;
+        const canSpin = eligibleCount >= 1 && Boolean(state.result) && !state.isSpinning;
+        el.btnSpin.disabled = !canSpin;
+        el.btnSpin.textContent = state.hasSpun ? 'Putar Ulang Animasi' : 'Putar Undian';
+
+        if (state.isSpinning) {
+          el.spinHint.textContent = 'Memutar undian...';
+        } else if (eligibleCount === 0) {
+          el.spinHint.textContent = 'Belum ada peserta sah untuk diundi.';
+        } else if (!state.result) {
+          el.spinHint.textContent = 'Tombol aktif otomatis setelah waktu undian tiba dan seed drand diterima.';
+        } else if (state.hasSpun) {
+          el.spinHint.textContent = 'Hasil tetap sama setiap kali diputar ulang karena deterministik.';
+        } else {
+          el.spinHint.textContent = `Siap mengundi ${eligibleCount} peserta sah.`;
+        }
+      }
+
+      function revealWinnerCard() {
+        if (!state.result) return;
+        const { winner, winnerIndex } = state.result;
+        el.winnerName.textContent = winner.name;
+        el.winnerOrder.textContent = `#${winnerIndex + 1} dari ${state.prepared.eligible.length} peserta sah`;
+        el.winnerSubmissionId.textContent = winner.submissionId;
+        el.winnerBook.textContent = winner.book || '-';
+        el.winnerReason.textContent = winner.reason || '-';
+        el.winnerCard.classList.remove('hidden');
+      }
+
+      function buildReelSequence(eligible, winnerIndex) {
+        const items = [];
+        const n = eligible.length;
+        for (let i = 0; i < REEL_TOTAL_ITEMS; i++) {
+          if (i === REEL_LANDING_INDEX) {
+            items.push(eligible[winnerIndex]);
+          } else {
+            let pick = (winnerIndex + i * 7 + 3) % n;
+            if (n > 1 && (i === REEL_LANDING_INDEX - 1 || i === REEL_LANDING_INDEX + 1) && pick === winnerIndex) {
+              pick = (pick + 1) % n;
+            }
+            items.push(eligible[pick]);
+          }
+        }
+        return items;
+      }
+
+      function startSpin() {
+        if (state.isSpinning || !state.result || state.prepared.eligible.length === 0) return;
+
+        state.isSpinning = true;
+        el.winnerCard.classList.add('hidden');
+        updateSpinButtonState();
+
+        const items = buildReelSequence(state.prepared.eligible, state.result.winnerIndex);
+        el.reelTrack.style.transition = 'none';
+        el.reelTrack.style.transform = 'translateY(0px)';
+        el.reelTrack.replaceChildren();
+
+        const frag = document.createDocumentFragment();
+        items.forEach((entry, idx) => {
+          frag.appendChild(createReelItemNode(entry, false));
+          if (idx === REEL_LANDING_INDEX) {
+            frag.lastChild.dataset.landing = 'true';
+          }
+        });
+        el.reelTrack.appendChild(frag);
+
+        const finalOffset = -((REEL_LANDING_INDEX - 1) * ITEM_HEIGHT);
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const finishSpin = () => {
+          if (!state.isSpinning) return;
+          if (state.spinFallbackTimerId !== null) {
+            clearTimeout(state.spinFallbackTimerId);
+            state.spinFallbackTimerId = null;
+          }
+          const landingEl = el.reelTrack.querySelector('[data-landing="true"]');
+          if (landingEl) landingEl.classList.add('reel-item-winner');
+
+          state.isSpinning = false;
+          state.hasSpun = true;
+          revealWinnerCard();
+          updateSpinButtonState();
+        };
+
+        if (reducedMotion) {
+          el.reelTrack.style.transform = `translateY(${finalOffset}px)`;
+          finishSpin();
+          return;
+        }
+
+        void el.reelTrack.offsetHeight;
+
+        el.reelTrack.addEventListener('transitionend', finishSpin, { once: true });
+        state.spinFallbackTimerId = setTimeout(finishSpin, 4250);
+
+        el.reelTrack.style.transition = 'transform 4s cubic-bezier(0.12, 0.85, 0.18, 1)';
+        el.reelTrack.style.transform = `translateY(${finalOffset}px)`;
+      }
+
+      async function fetchSheetCsv() {
+        const url = `${core.CONFIG.SHEET_CSV_URL}&_t=${Date.now()}`;
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil data Google Sheets (HTTP ${response.status}).`);
+        }
+        return response.text();
+      }
+
+      async function fetchDrandFromEndpoint(baseUrl, round) {
+        const response = await fetch(`${baseUrl}/${round}`, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (
+          !data ||
+          Number(data.round) !== round ||
+          typeof data.randomness !== 'string' ||
+          !/^[0-9a-f]{64}$/i.test(data.randomness)
+        ) {
+          throw new Error('Respons drand tidak valid.');
+        }
+        return data.randomness.toLowerCase();
+      }
+
+      async function fetchDrandWithFallback(round) {
+        try {
+          const randomness = await fetchDrandFromEndpoint(core.CONFIG.DRAND_PRIMARY_BASE, round);
+          return { randomness, baseUrl: core.CONFIG.DRAND_PRIMARY_BASE };
+        } catch (primaryErr) {
+          try {
+            const randomness = await fetchDrandFromEndpoint(core.CONFIG.DRAND_FALLBACK_BASE, round);
+            return { randomness, baseUrl: core.CONFIG.DRAND_FALLBACK_BASE };
+          } catch (fallbackErr) {
+            throw new Error(
+              `Gagal mengambil seed drand ronde ${round} dari endpoint utama maupun cadangan.`
+            );
+          }
+        }
+      }
+
+      async function fetchDrandAndCompute(seq) {
+        setStatus('loading', `Mengambil seed acak drand ronde ${state.drandRound}...`);
+        try {
+          const { randomness, baseUrl } = await fetchDrandWithFallback(state.drandRound);
+          if (seq !== state.loadSeq) return;
+
+          state.drandRandomness = randomness;
+          state.activeDrandBase = baseUrl;
+          state.result = state.prepared.eligible.length > 0
+            ? await core.computeWinner(state.prepared.eligible, randomness)
+            : null;
+
+          if (seq !== state.loadSeq) return;
+
+          hideError();
+          if (state.prepared.eligible.length === 0) {
+            setStatus('waiting', 'Seed drand tersedia, tetapi belum ada peserta sah pada periode ini.');
+          } else {
+            const sourceLabel = state.csvSource === 'manual' ? 'CSV manual' : 'Google Sheet';
+            setStatus(
+              'ready',
+              `Siap diundi: ${state.prepared.eligible.length} peserta sah (${sourceLabel}) & seed drand ronde ${state.drandRound} terverifikasi.`
+            );
+          }
+          await renderProofPanel();
+          updateSpinButtonState();
+        } catch (err) {
+          if (seq !== state.loadSeq) return;
+          state.drandRandomness = null;
+          state.result = null;
+          setStatus('waiting', 'Data peserta dimuat, tetapi seed drand gagal diambil.');
+          showError(err instanceof Error ? err.message : String(err));
+          await renderProofPanel();
+          updateSpinButtonState();
+        }
+      }
+
+      function scheduleCountdownOrFetchDrand(seq) {
+        clearTimers();
+        const unlockMs = Math.max(state.drawMs, state.roundUnixSec * 1000) + 500;
+        const remaining = unlockMs - Date.now();
+
+        if (remaining <= 0) {
+          fetchDrandAndCompute(seq);
+          return;
+        }
+
+        const updateCountdown = () => {
+          if (seq !== state.loadSeq) {
+            clearTimers();
+            return;
+          }
+          const left = unlockMs - Date.now();
+          if (left <= 0) {
+            clearTimers();
+            fetchDrandAndCompute(seq);
+            return;
+          }
+          setStatus(
+            'waiting',
+            `Menunggu waktu undian (${core.formatWibDateTime(state.drawMs)}) — ${state.prepared.eligible.length} peserta sah tercatat.`,
+            formatCountdown(left)
+          );
+        };
+
+        updateCountdown();
+        state.countdownTimerId = setInterval(updateCountdown, 1000);
+      }
+
+      async function loadData(options = {}) {
+        const useManualCsv = Boolean(options.useManualCsv);
+        const seq = ++state.loadSeq;
+        clearTimers();
+        hideError();
+
+        let cfg;
+        try {
+          cfg = readControls();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : String(err));
+          return;
+        }
+
+        state.monthKey = cfg.monthKey;
+        state.drawStr = cfg.drawStr;
+        state.drawMs = cfg.drawMs;
+        state.cutoffMinutes = cfg.cutoffMinutes;
+        state.drandRound = cfg.drandRound;
+        state.roundUnixSec = cfg.roundUnixSec;
+        state.drandRandomness = null;
+        state.result = null;
+
+        el.btnLoad.disabled = true;
+        setStatus('loading', useManualCsv ? 'Memproses CSV manual...' : 'Mengambil data peserta dari Google Sheets...');
+
+        try {
+          const csvText = useManualCsv
+            ? el.manualCsvInput.value
+            : await fetchSheetCsv();
+
+          if (seq !== state.loadSeq) return;
+
+          if (!csvText || !csvText.trim()) {
+            throw new Error('Data CSV kosong.');
+          }
+
+          state.csvText = csvText;
+          state.csvSource = useManualCsv ? 'manual' : 'sheet';
+          state.prepared = core.prepareParticipants(
+            csvText,
+            state.monthKey,
+            state.drawMs,
+            state.cutoffMinutes
+          );
+
+          renderParticipantsTables();
+          resetStagePreview();
+          await renderProofPanel();
+
+          scheduleCountdownOrFetchDrand(seq);
+        } catch (err) {
+          if (seq !== state.loadSeq) return;
+          state.prepared = { eligible: [], duplicateEntries: [], lateEntries: [], totalInMonth: 0 };
+          renderParticipantsTables();
+          resetStagePreview();
+          await renderProofPanel();
+          setStatus('waiting', 'Data belum berhasil dimuat.');
+          showError(err instanceof Error ? err.message : String(err));
+        } finally {
+          if (seq === state.loadSeq) {
+            el.btnLoad.disabled = false;
+          }
+        }
+      }
+
+      async function copyVerificationLink() {
+        let cfg;
+        try {
+          cfg = readControls();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : String(err));
+          return;
+        }
+
+        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+        const params = new URLSearchParams({
+          month: cfg.monthKey,
+          draw: cfg.drawStr,
+          cutoff: String(cfg.cutoffMinutes),
+        });
+        const shareUrl = `${baseUrl}?${params.toString()}`;
+
+        let copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            copied = true;
+          } catch (_) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const temp = document.createElement('textarea');
+          temp.value = shareUrl;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {
+            copied = false;
+          }
+          document.body.removeChild(temp);
+        }
+
+        const originalLabel = 'Salin Link Verifikasi';
+        el.btnCopyLink.textContent = copied ? 'Tersalin!' : 'Gagal Menyalin';
+        el.copyStatus.textContent = copied ? 'Link verifikasi tersalin ke clipboard.' : 'Gagal menyalin link.';
+        setTimeout(() => {
+          el.btnCopyLink.textContent = originalLabel;
+        }, 2000);
+      }
+
+      el.form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        loadData({ useManualCsv: false });
+      });
+
+      el.btnCopyLink.addEventListener('click', copyVerificationLink);
+
+      el.btnRetry.addEventListener('click', () => {
+        loadData({ useManualCsv: state.csvSource === 'manual' && Boolean(el.manualCsvInput.value.trim()) });
+      });
+
+      el.btnUseManualCsv.addEventListener('click', () => {
+        loadData({ useManualCsv: true });
+      });
+
+      el.btnSpin.addEventListener('click', startSpin);
+
+      initControlsFromQuery();
+      el.proofSheetLink.href = core.CONFIG.SHEET_VIEW_URL;
+      loadData({ useManualCsv: false });
     })();
   </script>
 </body>
