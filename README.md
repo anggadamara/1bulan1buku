@@ -34,6 +34,6 @@ Pastikan setting OBS berikut aktif sebelum mulai merekam:
 
 Ikuti urutan rekam 1x take tanpa cut berikut (durasi sekitar 30-45 detik):
 1. Tunjukkan URL bar browser dan jam sistem (WIB) di layar.
-2. Klik `Muat Data`, lalu tunjukkan daftar peserta sah beserta log duplikat jika ada.
+2. Klik `Muat Data`, lalu tunjukkan daftar peserta sah beserta `Log Pengecualian` (mencakup duplikat nama maupun pendaftar yang lewat batas waktu submit) jika ada.
 3. Klik `Putar Undian`, lalu tunggu sampai animasi berhenti di Kartu Pemenang.
-4. Scroll ke Panel Bukti Kriptografi, lalu klik link API `drand.love` untuk menunjukkan bahwa nilai `seed` yang muncul di tab `api.drand.sh` sama persis dengan `seed` di halaman undian.
+4. Scroll ke Panel Bukti Kriptografi, lalu klik link API `drand.love` untuk menunjukkan bahwa nilai field `"randomness"` di tab JSON `api.drand.sh` sama persis dengan `drandRandomness (Seed Publik)` di halaman undian.

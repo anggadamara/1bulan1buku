@@ -46,6 +46,14 @@ assert.equal(
 );
 assert.equal(core.CONFIG.DRAND_GENESIS, 1692803367);
 assert.equal(core.CONFIG.DRAND_PERIOD, 3);
+assert.equal(
+  core.CONFIG.DRAND_PRIMARY_BASE,
+  'https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public'
+);
+assert.equal(
+  core.CONFIG.DRAND_FALLBACK_BASE,
+  'https://drand.cloudflare.com/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/public'
+);
 assert.equal(core.CONFIG.WIB_OFFSET_MS, 25200000);
 
 // 2. RFC 4180 CSV parser: quotes, commas/newlines in quotes, escaped quotes, CRLF, empty rows
@@ -105,6 +113,18 @@ assert.equal(prepared.lateEntries[0].submissionId, 's3');
 assert.equal(prepared.lateEntries[0].excludedReason, 'Lewat batas waktu submit');
 assert.equal(prepared.totalInMonth, 5);
 
+// 5b. Mixed-case Base62 tie-breaker: strict code-point order ('B' < 'a')
+const mixedCaseTieCsv = [
+  '"Submission ID","Respondent ID","Submitted at","Nama","Judul Buku","1 Kalimat Alasan Pengen Baca"',
+  '"a1","r1","2026-12-05 05:00:00","Peserta Lower","Buku A","Alasan A"',
+  '"B1","r2","2026-12-05 05:00:00","Peserta Upper","Buku B","Alasan B"',
+].join('\n');
+const mixedCasePrepared = core.prepareParticipants(mixedCaseTieCsv, '2026-12', drawMs, 5);
+assert.deepEqual(
+  Array.from(mixedCasePrepared.eligible, (e) => e.submissionId),
+  ['B1', 'a1']
+);
+
 // 6. drand Quicknet round math (exact boundary & mid-interval)
 const genesis = core.CONFIG.DRAND_GENESIS;
 assert.equal(core.computeDrandRound(genesis), 1);
@@ -128,6 +148,9 @@ assert.equal(single.winner.submissionId, 's1');
 const res1 = await core.computeWinner(prepared.eligible, seed);
 const res2 = await core.computeWinner(prepared.eligible, seed);
 assert.deepEqual(res1, res2);
+assert.equal(typeof core.computeListHash, 'function');
+const directListHash = await core.computeListHash(prepared.eligible);
+assert.equal(directListHash, res1.listHash);
 assert.equal(res1.listHash.length, 64);
 assert.equal(res1.finalHash.length, 64);
 assert.equal(res1.prefixHex, res1.finalHash.slice(0, 16));

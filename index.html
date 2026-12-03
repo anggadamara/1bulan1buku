@@ -194,6 +194,10 @@
       background: var(--surface-muted);
     }
 
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -296,6 +300,10 @@
       border-top: 1px solid var(--border);
       background: var(--surface);
       border-radius: 0 0 6px 6px;
+    }
+
+    .disclosure-actions {
+      margin-top: 10px;
     }
 
     .badge {
@@ -600,7 +608,8 @@
       }
 
       .controls-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        align-items: end;
       }
 
       .winner-meta {
@@ -643,8 +652,8 @@
           </div>
         </form>
 
-        <div id="statusBanner" class="banner" role="status" aria-live="polite">
-          <div id="statusText" class="banner-text">Memuat data peserta...</div>
+        <div id="statusBanner" class="banner">
+          <div id="statusText" class="banner-text" role="status" aria-live="polite">Memuat data peserta...</div>
           <div id="countdownClock" class="countdown-clock hidden"></div>
         </div>
 
@@ -660,7 +669,7 @@
               <label for="manualCsvInput">Tempel isi CSV hasil ekspor Google Sheets / Tally di sini</label>
               <textarea id="manualCsvInput" placeholder='"Submission ID","Respondent ID","Submitted at","Nama","Judul Buku","1 Kalimat Alasan Pengen Baca"'></textarea>
             </div>
-            <div class="actions-row" style="margin-top: 10px;">
+            <div class="actions-row disclosure-actions">
               <button type="button" id="btnUseManualCsv" class="btn">Gunakan CSV Ini</button>
             </div>
           </div>
@@ -1017,7 +1026,7 @@
         const byEarliest = (a, b) =>
           a.submittedAtMs !== b.submittedAtMs
             ? a.submittedAtMs - b.submittedAtMs
-            : a.submissionId.localeCompare(b.submissionId);
+            : a.submissionId < b.submissionId ? -1 : a.submissionId > b.submissionId ? 1 : 0;
 
         inMonth.sort(byEarliest);
         lateEntries.sort(byEarliest);
@@ -1051,6 +1060,14 @@
           .join('');
       }
 
+      async function computeListHash(eligible) {
+        if (!Array.isArray(eligible)) {
+          throw new TypeError('Daftar peserta harus berupa array.');
+        }
+        const canonicalList = eligible.map((e) => e.submissionId).join('\n');
+        return sha256Hex(canonicalList);
+      }
+
       async function computeWinner(eligible, drandRandomness) {
         if (typeof drandRandomness !== 'string' || !/^[0-9a-f]{64}$/i.test(drandRandomness.trim())) {
           throw new Error('Randomness drand tidak valid (harus 64 karakter hex).');
@@ -1058,8 +1075,7 @@
         if (!eligible || eligible.length === 0) return null;
 
         const normalizedRandomness = drandRandomness.trim().toLowerCase();
-        const canonicalList = eligible.map((e) => e.submissionId).join('\n');
-        const listHash = await sha256Hex(canonicalList);
+        const listHash = await computeListHash(eligible);
         const finalHash = await sha256Hex(`${normalizedRandomness}|${listHash}`);
         const prefixHex = finalHash.slice(0, 16);
         const bigIntVal = BigInt('0x' + prefixHex);
@@ -1087,6 +1103,7 @@
         roundToUnixSec,
         prepareParticipants,
         sha256Hex,
+        computeListHash,
         computeWinner,
       };
     })();
@@ -1116,7 +1133,6 @@
         btnRetry: document.getElementById('btnRetry'),
         manualCsvInput: document.getElementById('manualCsvInput'),
         btnUseManualCsv: document.getElementById('btnUseManualCsv'),
-        reelWindow: document.getElementById('reelWindow'),
         reelTrack: document.getElementById('reelTrack'),
         btnSpin: document.getElementById('btnSpin'),
         spinHint: document.getElementById('spinHint'),
@@ -1150,7 +1166,6 @@
         cutoffMinutes: 5,
         drandRound: 0,
         roundUnixSec: 0,
-        csvText: '',
         csvSource: 'sheet',
         prepared: { eligible: [], duplicateEntries: [], lateEntries: [], totalInMonth: 0 },
         drandRandomness: null,
@@ -1160,6 +1175,7 @@
         isSpinning: false,
         countdownTimerId: null,
         spinFallbackTimerId: null,
+        activeSpinEndHandler: null,
         loadSeq: 0,
       };
 
@@ -1182,7 +1198,7 @@
         const mins = Math.floor((totalSec % 3600) / 60);
         const secs = totalSec % 60;
         if (days > 0) {
-          return `${days}h ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+          return `${days} hari ${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
         }
         return `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
       }
@@ -1313,7 +1329,7 @@
         const excluded = [...duplicateEntries, ...lateEntries].sort((a, b) =>
           a.submittedAtMs !== b.submittedAtMs
             ? a.submittedAtMs - b.submittedAtMs
-            : a.submissionId.localeCompare(b.submissionId)
+            : a.submissionId < b.submissionId ? -1 : a.submissionId > b.submissionId ? 1 : 0
         );
 
         el.excludedCountBadge.textContent = String(excluded.length);
@@ -1339,7 +1355,8 @@
         }
       }
 
-      async function renderProofPanel() {
+      async function renderProofPanel(seq) {
+        if (seq !== state.loadSeq) return;
         el.proofSheetLink.href = core.CONFIG.SHEET_VIEW_URL;
         el.proofRoundNumber.textContent = state.drandRound ? String(state.drandRound) : '-';
 
@@ -1362,8 +1379,8 @@
         el.proofRandomness.textContent = state.drandRandomness || 'Menunggu waktu undian';
 
         if (eligible.length > 0) {
-          const canonicalList = eligible.map((e) => e.submissionId).join('\n');
-          const listHash = await core.sha256Hex(canonicalList);
+          const listHash = await core.computeListHash(eligible);
+          if (seq !== state.loadSeq) return;
           el.proofListHash.textContent = listHash;
         } else {
           el.proofListHash.textContent = '-';
@@ -1375,9 +1392,9 @@
           : 'Menunggu seed drand tersedia.';
       }
 
-      function createReelItemNode(entry, isWinnerSlot = false) {
+      function createReelItemNode(entry) {
         const div = document.createElement('div');
-        div.className = isWinnerSlot ? 'reel-item reel-item-winner' : 'reel-item';
+        div.className = 'reel-item';
 
         const nameEl = document.createElement('div');
         nameEl.className = 'reel-item-name';
@@ -1393,6 +1410,14 @@
       }
 
       function resetStagePreview() {
+        if (state.activeSpinEndHandler) {
+          el.reelTrack.removeEventListener('transitionend', state.activeSpinEndHandler);
+          state.activeSpinEndHandler = null;
+        }
+        if (state.spinFallbackTimerId !== null) {
+          clearTimeout(state.spinFallbackTimerId);
+          state.spinFallbackTimerId = null;
+        }
         state.hasSpun = false;
         state.isSpinning = false;
         el.winnerCard.classList.add('hidden');
@@ -1479,7 +1504,7 @@
 
         const frag = document.createDocumentFragment();
         items.forEach((entry, idx) => {
-          frag.appendChild(createReelItemNode(entry, false));
+          frag.appendChild(createReelItemNode(entry));
           if (idx === REEL_LANDING_INDEX) {
             frag.lastChild.dataset.landing = 'true';
           }
@@ -1490,6 +1515,10 @@
         const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const finishSpin = () => {
+          if (state.activeSpinEndHandler) {
+            el.reelTrack.removeEventListener('transitionend', state.activeSpinEndHandler);
+            state.activeSpinEndHandler = null;
+          }
           if (!state.isSpinning) return;
           if (state.spinFallbackTimerId !== null) {
             clearTimeout(state.spinFallbackTimerId);
@@ -1512,6 +1541,7 @@
 
         void el.reelTrack.offsetHeight;
 
+        state.activeSpinEndHandler = finishSpin;
         el.reelTrack.addEventListener('transitionend', finishSpin, { once: true });
         state.spinFallbackTimerId = setTimeout(finishSpin, 4250);
 
@@ -1519,9 +1549,19 @@
         el.reelTrack.style.transform = `translateY(${finalOffset}px)`;
       }
 
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+        const controller = new AbortController();
+        const timerId = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timerId);
+        }
+      }
+
       async function fetchSheetCsv() {
         const url = `${core.CONFIG.SHEET_CSV_URL}&_t=${Date.now()}`;
-        const response = await fetch(url, { cache: 'no-store' });
+        const response = await fetchWithTimeout(url, { cache: 'no-store' }, 10000);
         if (!response.ok) {
           throw new Error(`Gagal mengambil data Google Sheets (HTTP ${response.status}).`);
         }
@@ -1529,7 +1569,7 @@
       }
 
       async function fetchDrandFromEndpoint(baseUrl, round) {
-        const response = await fetch(`${baseUrl}/${round}`, { cache: 'no-store' });
+        const response = await fetchWithTimeout(`${baseUrl}/${round}`, { cache: 'no-store' }, 8000);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -1562,6 +1602,7 @@
       }
 
       async function fetchDrandAndCompute(seq) {
+        if (seq !== state.loadSeq) return;
         setStatus('loading', `Mengambil seed acak drand ronde ${state.drandRound}...`);
         try {
           const { randomness, baseUrl } = await fetchDrandWithFallback(state.drandRound);
@@ -1585,7 +1626,8 @@
               `Siap diundi: ${state.prepared.eligible.length} peserta sah (${sourceLabel}) & seed drand ronde ${state.drandRound} terverifikasi.`
             );
           }
-          await renderProofPanel();
+          await renderProofPanel(seq);
+          if (seq !== state.loadSeq) return;
           updateSpinButtonState();
         } catch (err) {
           if (seq !== state.loadSeq) return;
@@ -1593,7 +1635,8 @@
           state.result = null;
           setStatus('waiting', 'Data peserta dimuat, tetapi seed drand gagal diambil.');
           showError(err instanceof Error ? err.message : String(err));
-          await renderProofPanel();
+          await renderProofPanel(seq);
+          if (seq !== state.loadSeq) return;
           updateSpinButtonState();
         }
       }
@@ -1621,7 +1664,7 @@
           }
           setStatus(
             'waiting',
-            `Menunggu waktu undian (${core.formatWibDateTime(state.drawMs)}) — ${state.prepared.eligible.length} peserta sah tercatat.`,
+            `Menunggu waktu undian (${core.formatWibDateTime(state.drawMs)}), ${state.prepared.eligible.length} peserta sah tercatat.`,
             formatCountdown(left)
           );
         };
@@ -1652,11 +1695,16 @@
         state.roundUnixSec = cfg.roundUnixSec;
         state.drandRandomness = null;
         state.result = null;
+        state.activeDrandBase = core.CONFIG.DRAND_PRIMARY_BASE;
+        updateSpinButtonState();
 
-        el.btnLoad.disabled = true;
         setStatus('loading', useManualCsv ? 'Memproses CSV manual...' : 'Mengambil data peserta dari Google Sheets...');
 
         try {
+          el.btnLoad.disabled = true;
+          el.btnUseManualCsv.disabled = true;
+          el.btnRetry.disabled = true;
+
           const csvText = useManualCsv
             ? el.manualCsvInput.value
             : await fetchSheetCsv();
@@ -1667,7 +1715,6 @@
             throw new Error('Data CSV kosong.');
           }
 
-          state.csvText = csvText;
           state.csvSource = useManualCsv ? 'manual' : 'sheet';
           state.prepared = core.prepareParticipants(
             csvText,
@@ -1678,7 +1725,8 @@
 
           renderParticipantsTables();
           resetStagePreview();
-          await renderProofPanel();
+          await renderProofPanel(seq);
+          if (seq !== state.loadSeq) return;
 
           scheduleCountdownOrFetchDrand(seq);
         } catch (err) {
@@ -1686,12 +1734,15 @@
           state.prepared = { eligible: [], duplicateEntries: [], lateEntries: [], totalInMonth: 0 };
           renderParticipantsTables();
           resetStagePreview();
-          await renderProofPanel();
+          await renderProofPanel(seq);
+          if (seq !== state.loadSeq) return;
           setStatus('waiting', 'Data belum berhasil dimuat.');
           showError(err instanceof Error ? err.message : String(err));
         } finally {
           if (seq === state.loadSeq) {
             el.btnLoad.disabled = false;
+            el.btnUseManualCsv.disabled = false;
+            el.btnRetry.disabled = false;
           }
         }
       }
