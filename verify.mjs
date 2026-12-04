@@ -125,6 +125,22 @@ assert.deepEqual(
   ['B1', 'a1']
 );
 
+// 5c. Respondent ID dedup (different name, same Respondent ID) + fallback header 'Alasan Pengen Baca'
+const respondentAndFallbackCsv = [
+  '"Submission ID","Respondent ID","Submitted at","Nama","Judul Buku","Alasan Pengen Baca"',
+  '"sub1","resp-1","2026-12-05 05:00:00","Budi — Lepkom","Clean Code","Mau rapiin kode"',
+  '"sub2","resp-1","2026-12-06 05:00:00","Budi Lain — Kantor","Refactoring","Coba daftar lagi"',
+  '"sub3","resp-2","2026-12-07 05:00:00","Budi Lain — Kantor","Design Patterns","Orang beda tapi nama sama yg tadi ditolak"',
+].join('\n');
+const respPrepared = core.prepareParticipants(respondentAndFallbackCsv, '2026-12', drawMs, 5);
+assert.equal(respPrepared.eligible.length, 2);
+assert.equal(respPrepared.eligible[0].submissionId, 'sub1');
+assert.equal(respPrepared.eligible[0].reason, 'Mau rapiin kode');
+assert.equal(respPrepared.eligible[1].submissionId, 'sub3');
+assert.equal(respPrepared.duplicateEntries.length, 1);
+assert.equal(respPrepared.duplicateEntries[0].submissionId, 'sub2');
+assert.equal(respPrepared.duplicateEntries[0].excludedReason, 'Duplikat Respondent ID');
+
 // 6. drand Quicknet round math (exact boundary & mid-interval)
 const genesis = core.CONFIG.DRAND_GENESIS;
 assert.equal(core.computeDrandRound(genesis), 1);

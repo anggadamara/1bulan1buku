@@ -1083,10 +1083,12 @@
 
         const header = rows[0].map((h) => h.trim());
         const idxId = header.indexOf('Submission ID');
+        const idxRespondent = header.indexOf('Respondent ID');
         const idxTime = header.indexOf('Submitted at');
         const idxName = header.indexOf('Nama');
         const idxBook = header.indexOf('Judul Buku');
-        const idxReason = header.indexOf('1 Kalimat Alasan Pengen Baca');
+        let idxReason = header.indexOf('1 Kalimat Alasan Pengen Baca');
+        if (idxReason < 0) idxReason = header.indexOf('Alasan Pengen Baca');
 
         if (idxId < 0 || idxTime < 0 || idxName < 0) {
           throw new Error('Header CSV tidak sesuai format Tally (Submission ID, Submitted at, Nama).');
@@ -1107,6 +1109,7 @@
 
           const entry = {
             submissionId,
+            respondentId: idxRespondent >= 0 ? (r[idxRespondent] || '').trim() : '',
             submittedAtMs,
             submittedAtWib: formatWibDateTime(submittedAtMs),
             name,
@@ -1130,15 +1133,24 @@
         inMonth.sort(byEarliest);
         lateEntries.sort(byEarliest);
 
-        const seen = new Set();
+        const seenNames = new Set();
+        const seenRespondents = new Set();
         const eligible = [];
         const duplicateEntries = [];
 
         for (const entry of inMonth) {
-          if (seen.has(entry.normalizedName)) {
-            duplicateEntries.push({ ...entry, excludedReason: 'Duplikat nama' });
+          const isDupName = seenNames.has(entry.normalizedName);
+          const isDupRespondent = Boolean(entry.respondentId) && seenRespondents.has(entry.respondentId);
+          if (isDupName || isDupRespondent) {
+            const excludedReason = isDupName && isDupRespondent
+              ? 'Duplikat nama & Respondent ID'
+              : isDupRespondent
+                ? 'Duplikat Respondent ID'
+                : 'Duplikat nama';
+            duplicateEntries.push({ ...entry, excludedReason });
           } else {
-            seen.add(entry.normalizedName);
+            seenNames.add(entry.normalizedName);
+            if (entry.respondentId) seenRespondents.add(entry.respondentId);
             eligible.push(entry);
           }
         }
