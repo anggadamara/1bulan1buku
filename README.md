@@ -17,7 +17,7 @@ Untuk menjalankan di komputer lokal, buka `index.html` langsung di browser atau 
 Untuk publish gratis ke GitHub Pages dalam 3 langkah:
 1. Push repository ini ke GitHub dengan visibilitas publik.
 2. Buka menu Settings lalu Pages pada repository tersebut.
-3. Pada bagian Build and deployment, pilih Deploy from a branch, arahkan ke branch `main` dengan folder `/ (root)`, lalu simpan hingga link GitHub Pages aktif.
+3. Pada bagian Build and deployment, pilih Deploy from a branch, arahkan ke branch `master` dengan folder `/ (root)`, lalu simpan hingga link GitHub Pages aktif.
 
 ## 3. Alur Pengundian Bulanan (Anti-Curang)
 

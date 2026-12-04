@@ -4,6 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Undian Subsidi 1 Buku/Bulan</title>
+  <meta name="description" content="Undian provably fair Subsidi 1 Buku/Bulan berbasis Google Sheet dan drand.love Quicknet. Deterministik dan dapat diverifikasi ulang." />
+  <meta name="theme-color" content="#166534" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Undian Subsidi 1 Buku/Bulan" />
+  <meta property="og:description" content="1 buku/bulan maks. Rp 200rb • Undian deterministik & bisa diverifikasi dengan drand.love Quicknet." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23166534'/%3E%3Cpath d='M8 9.5C8 8.7 8.7 8 9.5 8H15v16H9.5C8.7 24 8 23.3 8 22.5v-13zm16 0c0-.8-.7-1.5-1.5-1.5H17v16h5.5c.8 0 1.5-.7 1.5-1.5v-13z' fill='%23faf8f4'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #faf8f4;
@@ -62,11 +68,40 @@
       outline-offset: 2px;
     }
 
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -100px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus-visible {
+      top: 12px;
+      color: #ffffff;
+    }
+
     .container {
       width: 100%;
       max-width: 880px;
       margin: 0 auto;
       padding: 20px 16px 48px;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .top-grid > .card {
+      margin-bottom: 0;
     }
 
     .site-header {
@@ -187,7 +222,7 @@
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
     }
 
     .btn:hover:not(:disabled) {
@@ -443,11 +478,26 @@
       margin: 0;
     }
 
+    @keyframes cardReveal {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     .winner-card {
       padding: 16px;
       border: 2px solid var(--accent);
       border-radius: 8px;
       background: var(--accent-soft);
+    }
+
+    .winner-card:not(.hidden) {
+      animation: cardReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .winner-label {
@@ -598,6 +648,13 @@
       display: none !important;
     }
 
+    @media (max-width: 479px) {
+      .actions-row .btn,
+      .spin-actions .btn {
+        width: 100%;
+      }
+    }
+
     @media (min-width: 640px) {
       .container {
         padding: 28px 24px 64px;
@@ -616,16 +673,57 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
+
+    @media (min-width: 960px) {
+      .container {
+        max-width: 1120px;
+        padding: 24px 28px 56px;
+      }
+
+      .site-header {
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+      }
+
+      .top-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        align-items: start;
+      }
+
+      .controls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field-full {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn {
+        transition: none;
+      }
+
+      .btn:active:not(:disabled) {
+        transform: none;
+      }
+
+      .winner-card:not(.hidden) {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
   <div class="container">
     <header class="site-header">
       <h1 class="site-title">Subsidi 1 Buku/Bulan</h1>
       <p class="site-subtitle">1 buku/bulan maks. Rp 200rb • Undian deterministik &amp; bisa diverifikasi</p>
     </header>
 
-    <main>
+    <main id="main-content">
+      <div class="top-grid">
       <section class="card" aria-labelledby="heading-kontrol">
         <h2 id="heading-kontrol" class="section-heading">Kontrol Periode</h2>
 
@@ -636,12 +734,12 @@
               <input id="inputMonth" name="month" type="month" required />
             </div>
             <div class="field">
+              <label for="inputCutoff">Cutoff Sebelum Undian (menit)</label>
+              <input id="inputCutoff" name="cutoff" type="number" min="0" max="1440" step="1" value="5" required />
+            </div>
+            <div class="field field-full">
               <label for="inputDraw">Waktu Undian (WIB)</label>
               <input id="inputDraw" name="draw" type="datetime-local" required />
-            </div>
-            <div class="field">
-              <label for="inputCutoff">Batas Waktu Sebelum Undian (menit)</label>
-              <input id="inputCutoff" name="cutoff" type="number" min="0" max="1440" step="1" value="5" required />
             </div>
           </div>
 
@@ -716,6 +814,7 @@
           </div>
         </div>
       </section>
+      </div>
 
       <section class="card" aria-labelledby="heading-audit">
         <h2 id="heading-audit" class="section-heading">Audit &amp; Bukti Kriptografi</h2>
@@ -776,7 +875,7 @@
             <dd>
               <span id="proofRoundNumber" class="mono">-</span>
               <span> • </span>
-              <a id="proofDrandLink" href="#" target="_blank" rel="noopener noreferrer">Buka Endpoint drand</a>
+              <a id="proofDrandLink" class="mono" href="#" target="_blank" rel="noopener noreferrer">Buka Endpoint drand</a>
             </dd>
           </div>
           <div class="proof-row">
@@ -1175,6 +1274,7 @@
         isSpinning: false,
         countdownTimerId: null,
         spinFallbackTimerId: null,
+        copyTimerId: null,
         activeSpinEndHandler: null,
         loadSeq: 0,
       };
@@ -1256,6 +1356,27 @@
         const roundUnixSec = core.roundToUnixSec(drandRound);
 
         return { monthKey, drawStr, drawMs, cutoffMinutes, drandRound, roundUnixSec };
+      }
+
+      function buildVerificationUrl(cfg) {
+        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+        const params = new URLSearchParams({
+          month: cfg.monthKey,
+          draw: cfg.drawStr,
+          cutoff: String(cfg.cutoffMinutes),
+        });
+        return `${baseUrl}?${params.toString()}`;
+      }
+
+      function syncUrlParams(cfg) {
+        try {
+          const shareUrl = buildVerificationUrl(cfg);
+          if (window.location.href !== shareUrl && window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', shareUrl);
+          }
+        } catch (_) {
+          // Ignore on opaque/restricted origins
+        }
       }
 
       function clearTimers() {
@@ -1447,6 +1568,7 @@
         const eligibleCount = state.prepared.eligible.length;
         const canSpin = eligibleCount >= 1 && Boolean(state.result) && !state.isSpinning;
         el.btnSpin.disabled = !canSpin;
+        el.btnSpin.setAttribute('aria-busy', state.isSpinning ? 'true' : 'false');
         el.btnSpin.textContent = state.hasSpun ? 'Putar Ulang Animasi' : 'Putar Undian';
 
         if (state.isSpinning) {
@@ -1565,7 +1687,12 @@
         if (!response.ok) {
           throw new Error(`Gagal mengambil data Google Sheets (HTTP ${response.status}).`);
         }
-        return response.text();
+        const contentType = (response.headers.get('content-type') || '').toLowerCase();
+        const text = await response.text();
+        if (contentType.includes('text/html') || /^\s*<!doctype\s+html|^\s*<html/i.test(text)) {
+          throw new Error('Google Sheet mengembalikan halaman HTML, bukan CSV. Pastikan izin share Sheet masih publik (Siapa saja yang memiliki link dapat melihat).');
+        }
+        return text;
       }
 
       async function fetchDrandFromEndpoint(baseUrl, round) {
@@ -1696,12 +1823,14 @@
         state.drandRandomness = null;
         state.result = null;
         state.activeDrandBase = core.CONFIG.DRAND_PRIMARY_BASE;
+        syncUrlParams(cfg);
         updateSpinButtonState();
 
         setStatus('loading', useManualCsv ? 'Memproses CSV manual...' : 'Mengambil data peserta dari Google Sheets...');
 
         try {
           el.btnLoad.disabled = true;
+          el.btnLoad.setAttribute('aria-busy', 'true');
           el.btnUseManualCsv.disabled = true;
           el.btnRetry.disabled = true;
 
@@ -1741,6 +1870,7 @@
         } finally {
           if (seq === state.loadSeq) {
             el.btnLoad.disabled = false;
+            el.btnLoad.setAttribute('aria-busy', 'false');
             el.btnUseManualCsv.disabled = false;
             el.btnRetry.disabled = false;
           }
@@ -1756,13 +1886,8 @@
           return;
         }
 
-        const baseUrl = window.location.href.split('?')[0].split('#')[0];
-        const params = new URLSearchParams({
-          month: cfg.monthKey,
-          draw: cfg.drawStr,
-          cutoff: String(cfg.cutoffMinutes),
-        });
-        const shareUrl = `${baseUrl}?${params.toString()}`;
+        const shareUrl = buildVerificationUrl(cfg);
+        syncUrlParams(cfg);
 
         let copied = false;
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -1793,8 +1918,12 @@
         const originalLabel = 'Salin Link Verifikasi';
         el.btnCopyLink.textContent = copied ? 'Tersalin!' : 'Gagal Menyalin';
         el.copyStatus.textContent = copied ? 'Link verifikasi tersalin ke clipboard.' : 'Gagal menyalin link.';
-        setTimeout(() => {
+        if (state.copyTimerId !== null) {
+          clearTimeout(state.copyTimerId);
+        }
+        state.copyTimerId = setTimeout(() => {
           el.btnCopyLink.textContent = originalLabel;
+          state.copyTimerId = null;
         }, 2000);
       }
 
